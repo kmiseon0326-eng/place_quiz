@@ -1,0 +1,217 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prepositions Quiz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Comic Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+    }
+    .card {
+      background: white;
+      border-radius: 1rem;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      padding: 2rem;
+      max-width: 600px;
+      width: 90%;
+      text-align: center;
+    }
+    .btn {
+      background-color: #ff6f61;
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 0.5rem;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.2s, background-color 0.2s;
+    }
+    .btn:hover {
+      transform: scale(1.05);
+      background-color: #ff4f41;
+    }
+    img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    input {
+      padding: 0.5rem;
+      border: 2px solid #c3cfe2;
+      border-radius: 0.5rem;
+      font-family: 'Comic Neue', Arial, sans-serif;
+      font-size: 1.25rem;
+      width: 80%;
+      margin-bottom: 1rem;
+    }
+    .feedback {
+      font-size: 1.25rem;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 class="text-3xl font-bold mb-4 text-purple-600">Prepositions Quiz</h1>
+    <div id="quiz">
+      <div id="question"></div>
+      <img id="question-image" src="" alt="Question Image">
+      <input type="text" id="answer-input" placeholder="Type your answer..." class="mb-4">
+      <button id="submit-btn" class="btn">Submit</button>
+      <div id="feedback" class="feedback"></div>
+      <div class="flex justify-between mt-4">
+        <button id="prev-btn" class="btn" style="display: none;">Previous</button>
+        <button id="next-btn" class="btn" style="display: none;">Next</button>
+        <button id="finish-btn" class="btn" style="display: none;">Finish</button>
+      </div>
+      <div id="score" class="text-xl mt-4"></div>
+    </div>
+  </div>
+  <script>
+    const questions = [
+      { question: "The cat is sleeping ___ the bed.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_1/main/1%EB%B2%88.png", answer: "on" },
+      { question: "My book is ___ the desk.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_2/main/2%EB%B2%88.png", answer: "on" },
+      { question: "We play soccer ___ the park.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_3/main/3%EB%B2%88.png", answer: "in" },
+      { question: "The dog is sitting ___ the house.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_4/main/4.png", answer: "in front of" },
+      { question: "The ball is ___ the box.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_5/main/5%EB%B2%88.png", answer: "in" },
+      { question: "I stand ___ my friend at school.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_6/main/6.png", answer: "next to" },
+      { question: "The bird is flying ___ the tree.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_7/main/7.png", answer: "over" },
+      { question: "The pencil is ___ the book and the notebook.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_8/main/8%EB%B2%88.png", answer: "between" },
+      { question: "We live ___ the school, so we walk there.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_9/main/9%EB%B2%88.png", answer: "near" },
+      { question: "The mouse is hiding ___ the table.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_10/main/10.png", answer: "under" },
+      { question: "The picture is ___ the wall.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_11/main/11.png", answer: "on" },
+      { question: "My brother is ___ the car.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_12/main/12-2.png", answer: "in" },
+      { question: "The teacher stands ___ the board.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_13/main/13.png", answer: "in front of" },
+      { question: "The kite is high ___ the field.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_14/main/14.png", answer: "over" },
+      { question: "The chair is ___ the door.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_15/main/15.png", answer: "next to" },
+      { question: "I wait ___ the bus stop every morning.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_16/main/16.png", answer: "at" },
+      { question: "The toy is ___ the couch.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_17/main/17.png", answer: "under" },
+      { question: "The dog runs ___ the tree.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_18/main/18.png", answer: "behind" },
+      { question: "We meet ___ the library after school.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_19/main/19-2.png", answer: "at" },
+      { question: "The flowers are ___ the garden.", image: "https://raw.githubusercontent.com/kmiseon0326-eng/-_20/main/20.png", answer: "in" }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    const totalQuestions = questions.length;
+
+    const questionEl = document.getElementById("question");
+    const imageEl = document.getElementById("question-image");
+    const answerInput = document.getElementById("answer-input");
+    const submitBtn = document.getElementById("submit-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const finishBtn = document.getElementById("finish-btn");
+    const feedbackEl = document.getElementById("feedback");
+    const scoreEl = document.getElementById("score");
+
+    function loadQuestion() {
+      questionEl.textContent = `${currentQuestion + 1}. ${questions[currentQuestion].question}`;
+      imageEl.src = questions[currentQuestion].image;
+      answerInput.value = "";
+      feedbackEl.textContent = "";
+      answerInput.focus();
+
+      prevBtn.style.display = currentQuestion === 0 ? "none" : "inline-block";
+      nextBtn.style.display = currentQuestion === totalQuestions - 1 ? "none" : "inline-block";
+      finishBtn.style.display = currentQuestion === totalQuestions - 1 ? "inline-block" : "none";
+      submitBtn.style.display = "inline-block";
+    }
+
+    function checkAnswer() {
+      const userAnswer = answerInput.value.trim().toLowerCase();
+      const correctAnswer = questions[currentQuestion].answer.toLowerCase();
+      if (userAnswer === correctAnswer) {
+        score++;
+        feedbackEl.innerHTML = "Correct! 😊";
+        feedbackEl.className = "feedback text-green-600";
+        answerInput.disabled = true;
+        submitBtn.style.display = "none";
+      } else {
+        feedbackEl.innerHTML = `Try again! 😺 Correct answer: ${questions[currentQuestion].answer}`;
+        feedbackEl.className = "feedback text-red-600";
+      }
+      scoreEl.textContent = `Score: ${score}/${totalQuestions}`;
+    }
+
+    submitBtn.addEventListener("click", checkAnswer);
+    answerInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") checkAnswer();
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (currentQuestion > 0) {
+        currentQuestion--;
+        loadQuestion();
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (currentQuestion < totalQuestions - 1) {
+        currentQuestion++;
+        loadQuestion();
+      }
+    });
+
+    finishBtn.addEventListener("click", () => {
+      questionEl.textContent = `Quiz Finished! Your score is ${score}/${totalQuestions}! 🎉`;
+      imageEl.style.display = "none";
+      answerInput.style.display = "none";
+      submitBtn.style.display = "none";
+      prevBtn.style.display = "none";
+      finishBtn.style.display = "none";
+      feedbackEl.textContent = "Great job! Want to try again? Refresh the page!";
+    });
+
+    loadQuestion();
+  </script>
+</body>
+</html>
